@@ -24,6 +24,8 @@ This repository is organized as follows:
   * :open_file_folder: **code**: python library containing model, diffusion, and dataset utilities;
   * :page_facing_up: **train.py**: training script for Part II;
   * :page_facing_up: **sample.py**: sampling/inference script for Part II;
+  * :page_facing_up: **train_genaib.py**: training script for the GenAIB benchmark of Part II;
+  * :page_facing_up: **sample_genaib.py**: sampling/inference script for the GenAIB benchmark of Part II;
 * :open_file_folder: **dataset**: empty folder, to be filled with the downloaded dataset (see Supplementary files);
 * :open_file_folder: **trained_model**: empty folder, to be filled with the downloaded model weights (see Supplementary files);
 * :open_file_folder: **logo**: folder containing logo;
@@ -128,6 +130,31 @@ cd diffvmb_part2
 ```
 python sample.py
 ```
+### GenAIB benchmark (Part II)
+
+Part II compares our method with GenAIB, the diffusion-based velocity model building method of Zhang et al. (2025). Since no public implementation is available, we provide our implementation in `diffvmb_part2/code/genaib.py`. Following their formulation, the full velocity model is generated in a single pass, and the background velocity, sparse well column, and migration image are concatenated with the noisy velocity model at the network input. The network predicts the clean velocity model, and no unconditional training is used. To ensure a fair comparison, the U-Net backbone has the same depth, channel widths, and attention resolutions as our network, and the same training data, diffusion process, optimizer, and learning rate are used. Because the full model is processed at once, the batch size is reduced to 8.
+
+To train GenAIB:
+```
+cd diffvmb_part2
+```
+```
+python train_genaib.py
+```
+
+To sample with a trained GenAIB model (here with 10 DDIM steps):
+```
+cd diffvmb_part2
+```
+```
+python sample_genaib.py --model_path PATH_TO_GENAIB_WEIGHTS --timestep_respacing ddim10
+```
+Adding `--one_step True` uses the one-step sampling proposed by Zhang et al. (2025), in which the network is applied once to Gaussian noise. If the GPU memory is limited, use `--sub_batch_size` to generate the 50 realizations in smaller chunks.
+
+### WDIB benchmark (Part II)
+
+The well-guided, dip-consistent interpolation benchmark (WDIB) is performed with the open-source [Madagascar](https://www.ahay.org) package, using the processing flow provided by Zhang et al. (2025). The structural dips are estimated from the migrated image by plane-wave destruction, and the well velocities are interpolated along the estimated dips.
+
 **Note:** when running sampling with DDIM, set `--timestep_respacing ddim10` (or another `ddim{N}` value) on the command line to control the number of denoising steps.
 
 **Disclaimer:** All experiments have been carried out on an Intel(R) Xeon(R) CPU @ 2.10GHz equipped with a single NVIDIA GeForce A100 GPU. Different environment configurations may be required for different combinations of workstation and GPU. If your GPU does not support large batch sizes, please reduce the `batch_size` argument in the corresponding training or sampling script.
